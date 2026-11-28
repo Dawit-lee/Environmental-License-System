@@ -21,6 +21,35 @@
   --wx-gantt-select-color: var(--color-brand-subtle);
   --wx-gantt-bar-border-radius: 2px;
   --wx-gantt-bar-shadow: none;
+  /* the rest of Willow's own greys and colours (hover, borders, icons, links, weekends, popups) */
+  --wx-background-hover: var(--color-paper);
+  --wx-color-font-disabled: var(--color-disabled);
+  --wx-color-disabled: var(--color-line-soft);
+  --wx-color-primary-selected: var(--color-brand-subtle);
+  --wx-color-secondary-hover: var(--color-brand-subtle);
+  --wx-color-info: var(--color-information);
+  --wx-color-success: var(--color-ok);
+  --wx-color-warning: var(--color-warn);
+  --wx-icon-color: var(--color-mute);
+  --wx-border-radius: 4px;
+  --wx-box-shadow: 0 4px 16px #00000014;
+  --wx-box-shadow-strong: 0 4px 16px #00000014;
+  --wx-border-medium: 1px solid var(--color-line-soft);
+  --wx-gantt-border: 1px solid var(--color-line-soft);
+  --wx-gantt-border-color: var(--color-line-soft);
+  --wx-gantt-icon-color: var(--color-mute);
+  --wx-gantt-milestone-border-radius: 2px;
+  --wx-gantt-link-color-hovered: var(--color-body);
+  --wx-gantt-link-marker-background: var(--color-paper);
+  --wx-gantt-link-marker-color: var(--color-mute);
+  --wx-gantt-holiday-background: var(--color-paper);
+  --wx-gantt-holiday-color: var(--color-mute);
+  --wx-gantt-progress-border-color: var(--color-line);
+  --wx-gantt-marker-color: var(--color-danger);
+  --wx-gantt-critical-color: var(--color-danger);
+  --wx-gantt-task-critical-fill-color: var(--color-danger-hover);
+  --wx-gantt-inactive-color: var(--color-line);
+  --wx-gantt-inactive-fill-color: var(--color-disabled);
 }
 
 /* today: a line at today's day inside the week/month cell that contains it (classes from todayClass) */

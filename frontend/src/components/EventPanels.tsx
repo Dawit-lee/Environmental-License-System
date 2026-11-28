@@ -8,6 +8,8 @@ import type { Discipline } from '../api/schedule';
 import type { CalendarEntry } from './ScheduleCalendar';
 import { useDialogFocus, useEscape } from './useEscape';
 import { Alert } from './ui/Alert';
+import { Button } from './ui/Button';
+import { cn, focusRing } from './ui/cn';
 
 // ---------------------------------------------------------------------------
 // EventPanels — right-side panels for the calendars: EntryDetail (read-only, any calendar entry) and EventForm
@@ -17,7 +19,6 @@ import { Alert } from './ui/Alert';
 interface Member { userId: number; name: string }
 
 const field = 'w-full rounded border border-input px-2.5 py-1.5 text-sm focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
-const btn = 'rounded border border-line px-3 py-1.5 text-xs font-medium text-body hover:border-brand hover:text-brand disabled:opacity-40';
 const row = 'grid grid-cols-[88px_1fr] items-center gap-3';
 const SUBKINDS: Partial<Record<EventKind, string[]>> = {
   CLIENT_REPORT: ['착수', '중간', '최종', '월간', '격주'],
@@ -40,7 +41,7 @@ function Drawer({ label, sub, title, onClose, children }: {
             <p className="text-xs text-mute">{sub}</p>
             <h2 className="mt-1 truncate text-lg font-semibold text-ink" title={title}>{title}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="닫기" className="text-xl leading-none text-mute hover:text-body">×</button>
+          <button type="button" onClick={onClose} aria-label="닫기" className={cn('-mr-3 -mt-2 flex size-11 shrink-0 items-center justify-center rounded text-2xl leading-none text-body hover:bg-paper', focusRing)}>×</button>
         </div>
         {children}
       </aside>
@@ -86,7 +87,7 @@ export function EntryDetail({ entry, onClose, onEdit }: { entry: CalendarEntry; 
         <Line label="체크리스트" value={e.checklist && (
           <ul className="list-inside list-disc space-y-0.5">{e.checklist.split('\n').filter(Boolean).map((l, i) => <li key={i}>{l}</li>)}</ul>)} />
       </dl>
-      {onEdit && <div className="border-t border-line px-6 py-4"><button type="button" className={btn} onClick={() => onEdit(e)}>수정</button></div>}
+      {onEdit && <div className="border-t border-line px-6 py-4"><Button variant="tertiary" size="sm" onClick={() => onEdit(e)}>수정</Button></div>}
     </Drawer>
   );
 }
@@ -193,16 +194,16 @@ export function EventForm({ projectId, event, defaultDate, disciplines, members,
             {form.attendees.filter((a) => !a.userId).map((a) => (
               <p key={a.externalName} className="flex items-center justify-between text-sm text-body">
                 <span className="truncate">{a.externalName} (외부)</span>
-                <button type="button" className="text-xs text-mute hover:text-danger"
-                  onClick={() => set({ attendees: form.attendees.filter((x) => x !== a) })}>빼기</button>
+                <Button variant="text" size="sm" className="text-body hover:text-danger"
+                  onClick={() => set({ attendees: form.attendees.filter((x) => x !== a) })}>빼기</Button>
               </p>
             ))}
             <div className="flex gap-2">
               <input maxLength={100} className={field} placeholder="외부 참석자 이름" value={external} onChange={(e) => setExternal(e.target.value)} />
-              <button type="button" className={btn} disabled={!external.trim()} onClick={() => {
+              <Button variant="tertiary" size="sm" disabled={!external.trim()} onClick={() => {
                 set({ attendees: [...form.attendees, { userId: null, externalName: external.trim(), role: null }] });
                 setExternal('');
-              }}>추가</button>
+              }}>추가</Button>
             </div>
           </div>
         </div>
@@ -216,14 +217,13 @@ export function EventForm({ projectId, event, defaultDate, disciplines, members,
           </label>
         )}
         <div className="flex justify-end pt-2">
-          <button type="submit" disabled={busy}
-            className="rounded bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-40">저장</button>
+          <Button type="submit" disabled={busy}>저장</Button>
         </div>
       </form>
       {event && (
         <div className="border-t border-line px-6 py-4">
-          <button type="button" disabled={busy} className={`${btn} hover:!border-danger hover:!text-danger`}
-            onClick={() => window.confirm(`'${event.title}'을 삭제할까요?`) && run(() => deleteEvent(projectId, event.id))}>삭제</button>
+          <Button variant="danger" size="sm" disabled={busy}
+            onClick={() => window.confirm(`'${event.title}'을 삭제할까요?`) && run(() => deleteEvent(projectId, event.id))}>삭제</Button>
         </div>
       )}
     </Drawer>

@@ -55,9 +55,10 @@ export function Tip({ k, children, align = 'right' }: { k: HelpKey; children: Re
 export function Help({ k, align = 'left' }: { k: HelpKey; align?: 'left' | 'right' }) {
   return (
     <Tip k={k} align={align}>
+      {/* 24px box (KRDS minimum) with a 44px invisible touch area (before:) so the row height stays the same */}
       <button type="button" aria-label={`${HELP[k].term} 설명: ${HELP[k].text}`}
-        className={`ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-line text-[10px] font-semibold leading-none text-mute hover:border-brand hover:text-brand ${focusRing}`}>
-        ?
+        className={`group/help relative ml-0.5 inline-flex size-6 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:content-[''] ${focusRing}`}>
+        <span aria-hidden className="inline-flex size-[18px] items-center justify-center rounded-full border border-line text-[11px] font-semibold leading-none text-mute group-hover/help:border-brand group-hover/help:text-brand">?</span>
       </button>
     </Tip>
   );
