@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
@@ -82,6 +83,7 @@ export default function ScheduleCalendar({ data, showDeadlines, showProject, onR
   onRange: (from: string, to: string) => void;
   onOpen: (entry: CalendarEntry) => void;
 }) {
+  const calendar = useRef<FullCalendar>(null);
   return (
     <div className="schedule-calendar rounded border border-line bg-white p-4">
       <ul aria-label="달력 범례" className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-body">
@@ -95,6 +97,7 @@ export default function ScheduleCalendar({ data, showDeadlines, showProject, onR
         ))}
       </ul>
       <FullCalendar
+        ref={calendar}
         plugins={[dayGridPlugin, listPlugin]}
         locale={koLocale}
         initialView="dayGridMonth"
@@ -102,6 +105,9 @@ export default function ScheduleCalendar({ data, showDeadlines, showProject, onR
         buttonText={{ month: '월', list: '주 목록' }}
         height="auto"
         dayMaxEvents={4}
+        // a day (number, or the whole cell on a phone: ScheduleCalendar.css) opens that day's list with full names
+        navLinks
+        navLinkDayClick={(date) => calendar.current?.getApi().changeView('listDay', date)}
         events={toCalendarEvents(data, { showDeadlines, showProject })}
         datesSet={(arg: DatesSetArg) => onRange(format(arg.start, 'yyyy-MM-dd'), format(addDays(arg.end, -1), 'yyyy-MM-dd'))}
         // cells wrap to two lines (ScheduleCalendar.css); the whole text is on hover

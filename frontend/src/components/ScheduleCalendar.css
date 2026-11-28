@@ -48,3 +48,19 @@
   .schedule-calendar .fc .fc-toolbar { flex-wrap: wrap; gap: 8px; }
   .schedule-calendar .fc .fc-toolbar-title { font-size: 17px; }
 }
+/* phone: a month cell is ~45px wide, so entries shrink to coloured marks and a tap on the day opens its list */
+@media (max-width: 639px) {
+  .schedule-calendar { padding: 8px; }
+  .schedule-calendar .fc .fc-daygrid-event .fc-event-title,
+  .schedule-calendar .fc .fc-daygrid-event .fc-event-time { display: none; }
+  .schedule-calendar .fc .fc-daygrid-block-event { height: 6px; }
+  .schedule-calendar .fc .fc-daygrid-dot-event { padding: 2px 0; }
+  .schedule-calendar .fc .fc-daygrid-more-link { font-size: 12px; }
+  /* the day link covers the cell (frame is relative); marks paint above it and still open their own detail */
+  .schedule-calendar .fc .fc-daygrid-day-number { position: static; }
+  .schedule-calendar .fc .fc-daygrid-day-number::after { content: ''; position: absolute; inset: 0; }
+}
+@media (max-width: 639px) {
+  /* milestones have no dot (◆ is in the title), so the title's ◆ alone stays */
+  .schedule-calendar .fc .is-milestone::before { content: '◆'; font-size: 11px; line-height: 1; color: var(--color-body); }
+}

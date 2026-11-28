@@ -5,6 +5,7 @@ import PermitDocuments from './PermitDocuments';
 import PermitLawLinks from './PermitLawLinks';
 import PermitVersions from './PermitVersions';
 import { Help } from './Onboarding';
+import { Button } from './ui/Button';
 import { useDialogFocus, useEscape } from './useEscape';
 
 // ---------------------------------------------------------------------------
@@ -106,14 +107,8 @@ export default function PermitDetailDrawer({
                 </span>
                 <h2 className="mt-2 text-lg font-semibold text-ink">{permit.name}</h2>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="닫기"
-                className="rounded p-1.5 text-mute transition hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                <span className="block h-5 w-5 text-center text-lg leading-5">✕</span>
-              </button>
+              <button type="button" onClick={onClose} aria-label="닫기"
+                className="-mr-3 -mt-2 flex size-11 shrink-0 items-center justify-center rounded text-2xl leading-none text-body hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">×</button>
             </div>
 
             {/* Body */}
@@ -307,10 +302,7 @@ function PermitDates({ permit, onSaved }: { permit: PermitItem; onSaved: (p: Per
       <p className="text-xs text-mute">날짜를 넣으면 상태는 날짜로 정해집니다.</p>
       <div className="flex items-center justify-end gap-3">
         {message && <span className="text-xs text-mute">{message}</span>}
-        <button type="button" onClick={save} disabled={!dirty || busy}
-          className="rounded bg-brand px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-40">
-          저장
-        </button>
+        <Button size="sm" onClick={save} disabled={!dirty || busy}>저장</Button>
       </div>
     </div>
   );
@@ -370,14 +362,7 @@ function ReportNotes({ permit, onSaved }: { permit: PermitItem; onSaved?: (p: Pe
       {onSaved && (
         <div className="flex items-center justify-end gap-3">
           {message && <span className="text-xs text-mute">{message}</span>}
-          <button
-            type="button"
-            onClick={save}
-            disabled={!dirty || busy}
-            className="rounded bg-brand px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-40"
-          >
-            저장
-          </button>
+          <Button size="sm" onClick={save} disabled={!dirty || busy}>저장</Button>
         </div>
       )}
     </div>
