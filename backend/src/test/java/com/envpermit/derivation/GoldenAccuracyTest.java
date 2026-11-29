@@ -67,7 +67,7 @@ class GoldenAccuracyTest extends IntegrationTest {
 
         assertThat(t.cases).isEqualTo(1);
         assertThat(List.of(t.strict, t.covered, t.relaxed, t.expected)).containsExactly(15, 1, 17, 18);
-        assertThat(List.of(t.tp, t.fp, t.unverified, t.onHold)).containsExactly(15, 1, 9, 17);
+        assertThat(List.of(t.tp, t.fp, t.unverified, t.onHold)).containsExactly(15, 1, 9, 20); // v5: +3 holds (도시계획시설 결정 off-urban, 농업진흥지역·농지전용 without input)
         assertThat(t.causes).containsEntry("MISSING_RULE", 1).containsEntry("INPUT_MISSING", 1);
         assertThat(Files.readString(Path.of("build/reports/golden/result-synthetic-incineration.md")))
                 .contains("특정공사 사전신고").contains("냉난방면적 필요").contains("대기배출시설 설치신고 ← INTEGRATED_ENV_PERMIT")
@@ -188,7 +188,7 @@ class GoldenAccuracyTest extends IntegrationTest {
             if (o.state() == State.ON_HOLD) {
                 t.onHold++;
                 holds.append("| ").append(o.rule().getPermitName()).append(" | ")
-                        .append(String.join(", ", o.j().missingInputs())).append(" |\n");
+                        .append(cell(o.j().reason())).append(" |\n");
             } else if (o.state() == State.APPLICABLE) {
                 t.applicable++;
                 if (wrong.contains(o.rule())) {
@@ -219,7 +219,7 @@ class GoldenAccuracyTest extends IntegrationTest {
         s.append("## 지표\n\n").append(t.table());
         section(s, "놓친 정답", "| 정답 인허가 | 엔진 | 엔진 사유 | 원인 | 메모 |\n|---|---|---|---|---|\n", misses);
         section(s, "정답과 다른 출력", "| 엔진 출력 | 구분 | 엔진 사유 |\n|---|---|---|\n", extras);
-        section(s, "보류(ON_HOLD)", "| 규칙 | 빠진 입력 |\n|---|---|\n", holds);
+        section(s, "보류(ON_HOLD)", "| 규칙 | 빠진 입력 또는 확인할 것 |\n|---|---|\n", holds);
         section(s, "맞춘 정답", "", hits);
         section(s, "포괄 적중(상위 인허가에 의제)", "", coveredRows);
         section(s, "해당 없음 정답", "| 정답 인허가 | 엔진 | 엔진 사유 | 결과 |\n|---|---|---|---|\n", negatives);

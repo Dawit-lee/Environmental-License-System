@@ -51,6 +51,7 @@ public final class Fields {
                     "RIVER", "하천·소하천", "ROAD", "도로", "PASTURE", "초지·목장용지", "SEWER", "하수도",
                     "PARK", "공원·녹지")),
             opt("urban_facility_decided", "도시계획시설 기결정", Type.BOOL, ""),
+            opt("agri_promotion_area", "농업진흥지역 포함", Type.BOOL, ""),
             opt("construction_cost_krw", "총공사비", Type.NUMBER, "원"),
             opt("total_budget_krw", "총사업비", Type.NUMBER, "원"),
             opt("national_budget_krw", "국비", Type.NUMBER, "원"),

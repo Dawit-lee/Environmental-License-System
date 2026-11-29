@@ -21,7 +21,8 @@ export interface JudgementRow {
   legal_basis: string[];
   law_names: string[];
   criterion: string;
-  hold_info: { missing_inputs: string[]; missing_fields: string[]; criterion: string } | null;
+  /** missing_inputs empty = a person has to check something (reason says what), not an input to give */
+  hold_info: { missing_inputs: string[]; missing_fields: string[]; criterion: string; hint?: string | null } | null;
   required_by_date: string | null;
   warning?: string; // set when an earlier judgement of the same rule is still awaiting approval
 }

@@ -57,10 +57,18 @@ public final class Evaluator {
             case FALSE -> new Judgement(Determination.NOT_APPLICABLE, sentences(r.why(), attrs), List.of(), List.of());
             case UNKNOWN -> {
                 Set<String> keys = new LinkedHashSet<>();
-                r.why().forEach(a -> keys.add(a.node().get("field").asText()));
+                Set<String> reviews = new LinkedHashSet<>();
+                r.why().forEach(a -> {
+                    if (a.node().has("review")) {
+                        reviews.add(a.node().get("review").asText());
+                    } else {
+                        keys.add(a.node().get("field").asText());
+                    }
+                });
                 List<String> labels = keys.stream().map(k -> Fields.get(k).label()).toList();
-                yield new Judgement(Determination.ON_HOLD, String.join(", ", labels) + " 필요", List.copyOf(keys),
-                        labels);
+                // a missing input is asked first: once given, the review may no longer be needed
+                String reason = keys.isEmpty() ? String.join(" · ", reviews) : String.join(", ", labels) + " 필요";
+                yield new Judgement(Determination.ON_HOLD, reason, List.copyOf(keys), labels);
             }
         };
     }
@@ -85,6 +93,12 @@ public final class Evaluator {
                 case UNKNOWN -> Truth.UNKNOWN;
             };
             return new Result(t, c.why());
+        }
+        if (n.has("review")) { // a person has to check this (law reading differs) — not an input the user can give
+            if (!n.get("review").isTextual() || n.get("review").asText().isBlank()) {
+                throw new IllegalArgumentException("review에는 확인할 내용이 필요합니다");
+            }
+            return new Result(Truth.UNKNOWN, List.of(new Atom(n, Truth.UNKNOWN)));
         }
         if (n.has("field") && n.has("op")) {
             Truth t = compare(n, attrs);

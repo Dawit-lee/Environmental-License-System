@@ -62,23 +62,26 @@ class DerivationApiTest extends IntegrationTest {
         call(kim, get("/api/projects/" + projectId + "/derivations/latest")).andExpect(status().isNoContent()); // never derived
 
         String body = derive().andExpect(status().isOk())
-                .andExpect(jsonPath("$.rulesetVersion").value(4))
+                .andExpect(jsonPath("$.rulesetVersion").value(5))
                 .andExpect(jsonPath("$.applicable").value(10))
-                .andExpect(jsonPath("$.onHold").value(35))
+                .andExpect(jsonPath("$.onHold").value(37)) // v5: +농업진흥지역 해제, +농지전용 (no input yet)
                 .andExpect(jsonPath("$.notApplicable").value(5))
                 .andExpect(jsonPath("$.errors").value(0))
+                .andExpect(jsonPath("$.results[?(@.rule_key == 'INTEGRATED_ENV_PERMIT')].hold_info.hint",
+                        contains("소각 300톤/일 규모는 대기오염물질 발생량이 연 20톤을 넘을 수 있습니다 — 대기 발생량이나 폐수량을 입력하면 확정됩니다.")))
+                .andExpect(jsonPath("$.results[?(@.rule_key == 'INTEGRATED_START_REPORT')].hold_info.hint", contains((Object) null)))
                 .andReturn().getResponse().getContentAsString();
         long runId = ((Number) JsonPath.read(body, "$.runId")).longValue();
 
         Map<String, Object> run = jdbc.queryForMap("SELECT * FROM ai_run WHERE id = ?", runId);
         assertThat(run).containsEntry("kind", "PERMIT_ITEM").containsEntry("model", "rule-engine")
-                .containsEntry("prompt_version", "ruleset-v4").containsEntry("preparer", "RULE_ENGINE")
+                .containsEntry("prompt_version", "ruleset-v5").containsEntry("preparer", "RULE_ENGINE")
                 .containsEntry("status", "SUCCEEDED").containsEntry("input_tokens", 0);
         assertThat(run.get("raw_response_key")).isNotNull();
 
         // PENDING suggestions only for APPLICABLE + ON_HOLD; nothing live yet
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_suggestion WHERE run_id = ? AND status = 'PENDING' "
-                + "AND origin = 'AI' AND kind = 'PERMIT_ITEM'", Long.class, runId)).isEqualTo(45);
+                + "AND origin = 'AI' AND kind = 'PERMIT_ITEM'", Long.class, runId)).isEqualTo(47); // applicable + on hold
         assertThat(jdbc.queryForObject("SELECT count(*) FROM permit_item", Long.class)).isZero();
 
         JsonNode eia = payload(runId, "EIA_MAIN");
@@ -86,7 +89,7 @@ class DerivationApiTest extends IntegrationTest {
         assertThat(eia.get("reason").asText()).isEqualTo("시설용량 300톤/일 ≥ 100톤/일");
         assertThat(eia.get("approval_stage").asText()).isEqualTo("설계");
         assertThat(eia.get("category").asText()).isEqualTo("SITE");
-        assertThat(eia.get("ruleset_version").asInt()).isEqualTo(4);
+        assertThat(eia.get("ruleset_version").asInt()).isEqualTo(5);
         assertThat(eia.get("legal_basis").get(0).asText()).isEqualTo("환경영향평가법 §22, 시행령 §31 별표3");
         assertThat(eia.get("law_refs")).hasSize(2);
         assertThat(eia.get("law_refs").get(0).get("article_no").asText()).isEqualTo("제22조");
@@ -103,7 +106,7 @@ class DerivationApiTest extends IntegrationTest {
         // the full judgement, including not-applicable rows with reasons
         call(kim, get("/api/projects/" + projectId + "/derivations/latest")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.runId").value(runId))
-                .andExpect(jsonPath("$.results.length()").value(50))
+                .andExpect(jsonPath("$.results.length()").value(52))
                 .andExpect(jsonPath("$.results[?(@.rule_key == 'WASTE_INSTALL_REPORT')].reason",
                         contains("시설용량 300톤/일 ≥ 100톤/일")))
                 .andExpect(jsonPath("$.results[?(@.rule_key == 'WASTE_DISPOSAL_BUSINESS')].determination",

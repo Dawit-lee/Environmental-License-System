@@ -62,7 +62,7 @@ cd backend && GOLDEN_DIR=/레포/밖/골든폴더 ./gradlew test --tests '*Golde
 | 정밀도 | APPLICABLE 출력 중 정답과 대조된 것(적중+오탐) 가운데 적중 비율. 정답셋에 없는 출력은 "미확인"으로 따로 센다 |
 | 정답에 있는 출력 / 전체 해당 출력 | 미확인까지 분모에 넣은 값 |
 | 오탐 | NOT_APPLICABLE 정답을 APPLICABLE로 낸 건수 |
-| 보류 | ON_HOLD 규칙 수와 규칙별 빠진 입력 |
+| 보류 | ON_HOLD 규칙 수와 규칙별 빠진 입력 또는 사람이 확인할 것(조건의 `review` 분기) |
 
 놓친 정답에는 엔진 쪽 상태가 같이 찍힌다: `NO_RULE`(맞는 규칙 없음), `SCOPE_EXCLUDED`(규칙은 있지만 시설유형·사업구분
 범위 밖), `NOT_APPLICABLE`(조건 불충족, 사유 포함), `ON_HOLD`(입력 부족).
