@@ -2,16 +2,16 @@
 
 협의의견서 PDF와 사람이 만든 정답표로 추출 제공자(Claude / Gemini / OpenAI)의 품질을 재는 스크립트입니다.
 실제 API를 호출해 비용이 들기 때문에 **테스트·CI에서는 돌지 않고** 손으로만 실행합니다.
-문서와 정답표는 저장소 밖 폴더에 둡니다(저장소에는 넣지 않습니다).
+문서와 정답표는 저장소 밖 폴더(아래 `$EVAL_DIR`)에 둡니다(저장소에는 넣지 않습니다).
 
 ## 실행
 
 ```bash
 cd backend
 set -a; source ../.env; set +a        # ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY (있는 제공자만 실행)
-./gradlew extractionEval --args="$HOME/Desktop/projects/env-license-app-eval/r4"            # 3사 모두
-./gradlew extractionEval --args="$HOME/Desktop/projects/env-license-app-eval/r4 gemini"     # 일부만
-./gradlew extractionEval --args="rescore $HOME/Desktop/projects/env-license-app-eval/r4"    # 정답표를 고친 뒤 저장된 응답만 다시 채점(API 호출 없음)
+./gradlew extractionEval --args="$EVAL_DIR/r4"            # 3사 모두
+./gradlew extractionEval --args="$EVAL_DIR/r4 gemini"     # 일부만
+./gradlew extractionEval --args="rescore $EVAL_DIR/r4"    # 정답표를 고친 뒤 저장된 응답만 다시 채점(API 호출 없음)
 ```
 
 - 폴더 안의 `X.pdf` 중 `X.answers.csv`가 있는 것만 돌립니다.
