@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * The seeded rules of ruleset v2, v3 and v4 (V290, V300, V370) against made-up attribute sets: each threshold at and just under its
+ * The seeded rules of ruleset v2–v5 (V290, V300, V370, V440) against made-up attribute sets: each threshold at and just under its
  * boundary, and the ON_HOLD case when the input is missing. Attributes are fictional (no real project).
  */
 class RuleSeedTest extends IntegrationTest {
@@ -127,12 +127,16 @@ class RuleSeedTest extends IntegrationTest {
             // v3 — 도시·군계획시설: 도시지역, 기결정 여부
             "URBAN_FACILITY_DECISION|{'zoning':'URBAN','urban_facility_decided':false}|APPLICABLE",
             "URBAN_FACILITY_DECISION|{'zoning':'URBAN','urban_facility_decided':true}|NOT_APPLICABLE",
-            "URBAN_FACILITY_DECISION|{'zoning':'MGMT_PLANNING','urban_facility_decided':false}|NOT_APPLICABLE",
+            // v5 — 도시지역 밖 미결정은 단정하지 않고 확인 필요(시행령 §35 ① 2호 해석)
+            "URBAN_FACILITY_DECISION|{'zoning':'MGMT_PLANNING','urban_facility_decided':false}|ON_HOLD",
+            "URBAN_FACILITY_DECISION|{'zoning':'AGRI_FOREST','urban_facility_decided':false}|ON_HOLD",
+            "URBAN_FACILITY_DECISION|{'zoning':'AGRI_FOREST','urban_facility_decided':true}|NOT_APPLICABLE",
             "URBAN_FACILITY_DECISION|{'zoning':'URBAN'}|ON_HOLD",
             "URBAN_FACILITY_DECISION|{'urban_facility_decided':false}|ON_HOLD",
             "URBAN_FACILITY_IMPL_PLAN|{'urban_facility_decided':true}|APPLICABLE",
             "URBAN_FACILITY_IMPL_PLAN|{'zoning':'URBAN','urban_facility_decided':false}|APPLICABLE",
-            "URBAN_FACILITY_IMPL_PLAN|{'zoning':'AGRI_FOREST','urban_facility_decided':false}|NOT_APPLICABLE",
+            "URBAN_FACILITY_IMPL_PLAN|{'zoning':'AGRI_FOREST','urban_facility_decided':false}|ON_HOLD",
+            "URBAN_FACILITY_IMPL_PLAN|{'zoning':'AGRI_FOREST','urban_facility_decided':true}|APPLICABLE",
             "URBAN_FACILITY_IMPL_PLAN|{'zoning':'AGRI_FOREST'}|ON_HOLD",
             // v3 — 정보통신공사: 150㎡ 초과
             "TELECOM_DESIGN_CHECK|{'gross_floor_area_m2':150.1}|APPLICABLE",
@@ -186,7 +190,15 @@ class RuleSeedTest extends IntegrationTest {
             "DIOXIN_MEASURE_24M|{'capacity_tpd':4.8}|NOT_APPLICABLE",
             "DIOXIN_MEASURE_24M|{'capacity_tpd':0.5}|NOT_APPLICABLE",
             "DIOXIN_MEASURE_24M|{}|ON_HOLD",
-            "DIOXIN_MEASURE_6M|{'project_kind':'EXPANSION','capacity_tpd':150,'existing_capacity_tpd':100}|APPLICABLE"})
+            "DIOXIN_MEASURE_6M|{'project_kind':'EXPANSION','capacity_tpd':150,'existing_capacity_tpd':100}|APPLICABLE",
+            // v5 — 농업진흥지역 해제, 농지전용
+            "AGRI_PROMOTION_RELEASE|{'agri_promotion_area':true}|APPLICABLE",
+            "AGRI_PROMOTION_RELEASE|{'agri_promotion_area':false,'land_categories':['FARMLAND']}|NOT_APPLICABLE",
+            "AGRI_PROMOTION_RELEASE|{'land_categories':['FARMLAND']}|ON_HOLD",
+            "FARMLAND_CONVERSION|{'land_categories':['FARMLAND','ROAD']}|APPLICABLE",
+            "FARMLAND_CONVERSION|{'project_kind':'EXPANSION','capacity_tpd':150,'existing_capacity_tpd':100,'land_categories':['FARMLAND']}|APPLICABLE",
+            "FARMLAND_CONVERSION|{'land_categories':['ROAD']}|NOT_APPLICABLE",
+            "FARMLAND_CONVERSION|{}|ON_HOLD"})
     void seededRule(String ruleKey, String attrs, String expected) {
         DerivationRule r = rules.findByStatusOrderByRuleKey("ACTIVE").stream()
                 .filter(x -> x.getRuleKey().equals(ruleKey)).findFirst().orElseThrow();
@@ -207,9 +219,36 @@ class RuleSeedTest extends IntegrationTest {
     @Test
     void rulesetKeepsOneActiveVersionPerKeyAndEveryRuleCitesALaw() {
         var active = rules.findByStatusOrderByRuleKey("ACTIVE");
-        assertThat(rules.rulesetVersion()).isEqualTo(4);
-        assertThat(active).hasSize(51); // 14 (v1) + 20 (v2) + 14 (v3) + 3 (v4)
+        assertThat(rules.rulesetVersion()).isEqualTo(5);
+        assertThat(active).hasSize(53); // 14 (v1) + 20 (v2) + 14 (v3) + 3 (v4) + 2 (v5)
         assertThat(active).extracting(DerivationRule::getRuleKey).doesNotHaveDuplicates();
         assertThat(active).allSatisfy(r -> assertThat(r.getLawRefs().size()).isPositive());
+    }
+
+    @Test
+    void nonUrbanUndecidedFacilityAsksForAReviewNotAnInput() {
+        Judgement j = judgeSeeded("URBAN_FACILITY_DECISION", "{'zoning':'AGRI_FOREST','urban_facility_decided':false}");
+        assertThat(j.reason()).contains("비도시지역").contains("§35");
+        assertThat(j.missingFields()).isEmpty();
+        assertThat(judgeSeeded("URBAN_FACILITY_DECISION", "{'zoning':'URBAN','urban_facility_decided':false}").reason())
+                .isEqualTo("용도지역 = 도시지역 · 도시계획시설 기결정 없음");
+    }
+
+    @Test
+    void integratedPermitHoldGetsAnIncineratorHintButNoNewThreshold() {
+        JsonNode a = EvaluatorTest.j("{'facility_type':'INCINERATION','capacity_tpd':200}");
+        assertThat(Derivation.holdHint("INTEGRATED_ENV_PERMIT", a))
+                .isEqualTo("소각 200톤/일 규모는 대기오염물질 발생량이 연 20톤을 넘을 수 있습니다 — 대기 발생량이나 폐수량을 입력하면 확정됩니다.");
+        assertThat(Derivation.holdHint("INTEGRATED_ENV_PERMIT", EvaluatorTest.j("{'facility_type':'INCINERATION'}"))).isNull();
+        assertThat(Derivation.holdHint("INTEGRATED_START_REPORT", a)).isNull();
+        assertThat(judgeSeeded("INTEGRATED_ENV_PERMIT", "{'capacity_tpd':200}").determination().name()).isEqualTo("ON_HOLD");
+    }
+
+    private Judgement judgeSeeded(String ruleKey, String attrs) {
+        DerivationRule r = rules.findByStatusOrderByRuleKey("ACTIVE").stream()
+                .filter(x -> x.getRuleKey().equals(ruleKey)).findFirst().orElseThrow();
+        ObjectNode a = (ObjectNode) EvaluatorTest.j("{'facility_type':'INCINERATION','project_kind':'NEW'}");
+        a.setAll((ObjectNode) EvaluatorTest.j(attrs));
+        return Evaluator.judge(r.getCondition(), Fields.withDerived(a), r.getFacilityTypes(), r.getProjectKinds());
     }
 }

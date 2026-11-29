@@ -168,7 +168,7 @@ class Derivation {
         List<JsonNode> payloads = new ArrayList<>();
         for (DerivationRule r : active) {
             Judgement j = Evaluator.judge(r.getCondition(), snapshot, r.getFacilityTypes(), r.getProjectKinds());
-            ObjectNode row = row(r, j, rulesetVersion, lawNames, start);
+            ObjectNode row = row(r, j, rulesetVersion, lawNames, start, snapshot);
             results.add(row);
             if (j.determination() == Determination.ERROR) {
                 continue; // a broken rule must not close what people are reviewing
@@ -276,7 +276,7 @@ class Derivation {
 
     /** PERMIT_ITEM payload (review contract §2.5 + derivation additions §4.2); also the judgement record row. */
     private ObjectNode row(DerivationRule r, Judgement j, int rulesetVersion, Map<Long, String> lawNames,
-                           LocalDate start) {
+                           LocalDate start, JsonNode attrs) {
         ObjectNode p = json.createObjectNode();
         p.put("permit_name", r.getPermitName());
         p.put("field", r.getField());
@@ -290,6 +290,7 @@ class Derivation {
             j.missingInputs().forEach(hold.putArray("missing_inputs")::add);
             j.missingFields().forEach(hold.putArray("missing_fields")::add);
             hold.put("criterion", r.getCriterionText());
+            hold.put("hint", holdHint(r.getRuleKey(), attrs));
         } else {
             p.putNull("hold_info");
         }
@@ -306,6 +307,20 @@ class Derivation {
         ArrayNode names = p.putArray("law_names");
         r.getLawRefs().forEach(ref -> names.add(lawNames.get(ref.path("law_catalog_id").asLong())));
         return p;
+    }
+
+    /**
+     * A pointer shown next to a hold, never a judgement. 통합허가 waits for 대기 발생량·폐수량, which people rarely have early;
+     * an incinerator's size is a hint. No capacity threshold: none was found in the law, so the criterion stays as is.
+     */
+    static String holdHint(String ruleKey, JsonNode attrs) {
+        JsonNode cap = attrs.get("capacity_tpd");
+        if (!"INTEGRATED_ENV_PERMIT".equals(ruleKey) || !"INCINERATION".equals(attrs.path("facility_type").asText())
+                || cap == null || !cap.isNumber()) {
+            return null;
+        }
+        return "소각 " + cap.decimalValue().stripTrailingZeros().toPlainString() + "톤/일 규모는 대기오염물질 발생량이 연 20톤을 "
+                + "넘을 수 있습니다 — 대기 발생량이나 폐수량을 입력하면 확정됩니다.";
     }
 
     private Map<Long, String> lawNames(List<DerivationRule> active) {

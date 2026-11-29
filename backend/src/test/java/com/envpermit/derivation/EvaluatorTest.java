@@ -179,4 +179,22 @@ class EvaluatorTest {
         Judgement r = judge("{'field':'capacity_tpd','op':'~','value':1}", "{'capacity_tpd':1}");
         assertThat(r.determination()).isEqualTo(Determination.ERROR);
     }
+
+    /** {review: text} = a hold that asks a person to check, not for an input; an input the rule still lacks goes first. */
+    @Test
+    void reviewNodeHoldsWithItsTextButAsksForMissingInputFirst() {
+        String c = "{'any':[{'field':'zoning','op':'==','value':'URBAN'},{'review':'비도시지역 결정 필요 여부 확인'}]}";
+        Judgement review = judge(c, "{'zoning':'AGRI_FOREST'}");
+        assertThat(review.determination()).isEqualTo(Determination.ON_HOLD);
+        assertThat(review.reason()).isEqualTo("비도시지역 결정 필요 여부 확인");
+        assertThat(review.missingFields()).isEmpty();
+        assertThat(review.missingInputs()).isEmpty();
+
+        Judgement input = judge(c, "{}");
+        assertThat(input.reason()).isEqualTo("용도지역 필요");
+        assertThat(input.missingFields()).containsExactly("zoning");
+
+        assertThat(judge(c, "{'zoning':'URBAN'}").determination()).isEqualTo(Determination.APPLICABLE);
+        assertThat(judge("{'review':''}", "{}").determination()).isEqualTo(Determination.ERROR);
+    }
 }

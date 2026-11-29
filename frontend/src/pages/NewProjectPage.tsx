@@ -86,6 +86,39 @@ const hint = 'text-[15px] text-body';
 const warnHint = 'text-[15px] text-warn';
 const choice = cn('size-5 shrink-0 accent-brand', focusRing);
 
+const holdNeedsInput = (p: JudgementRow) => (p.hold_info?.missing_inputs.length ?? 0) > 0;
+/** What an on-hold row waits for: the inputs it lacks, or (no input to give) what a person has to check. */
+const holdText = (p: JudgementRow) => (holdNeedsInput(p) ? `${p.hold_info!.missing_inputs.join(', ')} 필요` : p.reason);
+
+/** A multi-choice input (e.g. 지목) for the "추가 정보 필요" panel: tick, then save once. */
+function ListInput({ labelledBy, options, disabled, onSave }: {
+  labelledBy: string;
+  options: { value: string; label: string }[];
+  disabled: boolean;
+  onSave: (values: string[]) => void;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+  return (
+    <div role="group" aria-labelledby={labelledBy} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {options.map((o) => (
+        <label key={o.value} className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            className={choice}
+            disabled={disabled}
+            checked={picked.includes(o.value)}
+            onChange={() => setPicked((p) => (p.includes(o.value) ? p.filter((x) => x !== o.value) : [...p, o.value]))}
+          />
+          {o.label}
+        </label>
+      ))}
+      <Button size="sm" variant="tertiary" disabled={disabled || picked.length === 0} onClick={() => onSave(picked)}>
+        저장
+      </Button>
+    </div>
+  );
+}
+
 /**
  * New project wizard. With `projectId` it is the project's 설정 tab: the same form prefilled from the project and its
  * attributes, saving with PUT and re-running the derivation (step 2) when the facility type supports it.
@@ -319,7 +352,7 @@ export default function NewProjectPage({ projectId: editId, onSaved }: { project
     }
   };
 
-  const fillExtra = async (field: string, value: string | number | boolean) => {
+  const fillExtra = async (field: string, value: string | number | boolean | string[]) => {
     if (!projectId) return;
     const next = { ...extra, [field]: value };
     setExtra(next);
@@ -621,10 +654,17 @@ export default function NewProjectPage({ projectId: editId, onSaved }: { project
                       key={k}
                       className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-dashed border-warn/50 bg-amber-50 px-3 py-2 text-sm"
                     >
-                      <label htmlFor={`extra-${k}`} className="w-32 font-medium text-ink">
+                      <label id={`extra-${k}-label`} htmlFor={`extra-${k}`} className="w-32 font-medium text-ink">
                         {w.label}
                       </label>
-                      {cfg.options ? (
+                      {m.type === 'ENUM_LIST' ? (
+                        <ListInput
+                          labelledBy={`extra-${k}-label`}
+                          options={Object.entries(m.values).map(([value, label]) => ({ value, label }))}
+                          disabled={busy}
+                          onSave={(v) => fillExtra(k, v)}
+                        />
+                      ) : cfg.options ? (
                         <select
                           id={`extra-${k}`}
                           disabled={busy}
@@ -719,7 +759,7 @@ export default function NewProjectPage({ projectId: editId, onSaved }: { project
                               : 'text-ok'
                           }`}
                         >
-                          {p.determination === 'ON_HOLD' ? '판정 보류' : '해당'}
+                          {p.determination === 'ON_HOLD' ? (holdNeedsInput(p) ? '판정 보류' : '확인 필요') : '해당'}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-medium text-ink">{p.permit_name}</td>
@@ -729,10 +769,11 @@ export default function NewProjectPage({ projectId: editId, onSaved }: { project
                         </span>
                       </td>
                       <td className="max-w-[420px] truncate px-4 py-3 text-body"
-                        title={p.hold_info ? `${p.hold_info.missing_inputs.join(', ')} 필요 · ${p.hold_info.criterion}` : p.reason}>
+                        title={p.hold_info ? [holdText(p), p.hold_info.criterion, p.hold_info.hint].filter(Boolean).join(' · ') : p.reason}>
                         {p.hold_info ? (
                           <>
-                            <b className="text-warn">{p.hold_info.missing_inputs.join(', ')} 필요</b> · {p.hold_info.criterion}
+                            <b className="text-warn">{holdText(p)}</b> · {p.hold_info.criterion}
+                            {p.hold_info.hint && <span className="block text-mute">{p.hold_info.hint}</span>}
                           </>
                         ) : (
                           p.reason
