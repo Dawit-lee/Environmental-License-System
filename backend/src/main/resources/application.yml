@@ -41,6 +41,10 @@ app:
     client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
     client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
     token-enc-key: ${GOOGLE_TOKEN_ENC_KEY:} # base64 of 32 bytes: openssl rand -base64 32
+  # Secret tester link (/try#key, ADR-0004 tester company). Either empty = feature off (POST /api/auth/tester-link → 404).
+  tester-link:
+    key: ${TESTER_LINK_KEY:} # 32+ random chars: openssl rand -hex 24
+    email: ${TESTER_LINK_EMAIL:} # account the link logs in as (never the demo login)
   corrective:
     default-days: 7 # 초과 조치 업무 기한 = 입력일 + N일
   jwt:

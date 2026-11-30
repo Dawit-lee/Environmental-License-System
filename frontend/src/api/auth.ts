@@ -28,3 +28,14 @@ export async function login(email: string, password: string): Promise<Session> {
 export function logout(accessToken: string): void {
   fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => {});
 }
+
+/** Secret tester link (/try#key): the key goes in the body, never the URL. Any failure is the same expired/wrong message. */
+export async function testerLinkLogin(key: string): Promise<Session> {
+  const res = await fetch('/api/auth/tester-link', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key }),
+  });
+  if (!res.ok) throw new Error(`tester link ${res.status}`);
+  return (await res.json()) as Session;
+}

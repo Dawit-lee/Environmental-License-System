@@ -1,6 +1,7 @@
 import { lazy, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import LoginPage from './pages/LoginPage';
+import TryPage from './pages/TryPage';
 import SignupPage from './pages/SignupPage';
 import SharePage from './pages/SharePage';
 import { setOnboardingDismissed } from './components/Onboarding';
@@ -92,6 +93,10 @@ export default function PermitApp() {
   // partner share page: no login, no app shell, same for signed-in users
   if (window.location.pathname.startsWith('/share/')) {
     return <BrowserRouter><Routes><Route path="/share/:token" element={<SharePage />} /></Routes></BrowserRouter>;
+  }
+  // tester secret link: logs in even over an existing session, then lands on /dashboard
+  if (window.location.pathname === '/try') {
+    return <TryPage onLogin={handleLogin} />;
   }
 
   return (
