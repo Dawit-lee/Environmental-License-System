@@ -57,6 +57,8 @@ services:
       LAW_API_OC: ${LAW_API_OC:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-} # 테스터 회사 AI 추출용(2026-11-20). 회사별 AI 스위치가 꺼진 회사는 호출 안 됨
       APP_BASE_URL: ${APP_BASE_URL:-https://permit.rema.sarl}
+      TESTER_LINK_KEY: ${TESTER_LINK_KEY:-} # 테스터 비밀 링크(/try#키). 둘 중 하나라도 비면 기능 꺼짐
+      TESTER_LINK_EMAIL: ${TESTER_LINK_EMAIL:-}
       # AI key only for the tester company (company AI switch, demo account is read-only); no Google OAuth, no SMTP: calendar sync off, mail only logged.
 
   web:
