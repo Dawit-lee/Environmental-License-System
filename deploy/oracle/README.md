@@ -1,7 +1,9 @@
-# 공개 데모 서버 (Oracle Cloud 무료)
+# 공개 데모 서버 (AWS EC2)
 
-https://permit.rema.sarl 데모를 Mac 대신 Oracle Cloud 무료 서버에서 돌린다.
+https://permit.rema.sarl 데모를 AWS EC2 서버 한 대(`t4g.small`, Ubuntu)에서 돌린다.
 Mac을 꺼도 데모가 계속 열린다.
+
+서버의 예약 작업과 `.env.prod`가 이 폴더 경로를 쓰므로 폴더 이름은 바꾸지 않는다.
 
 ## 이 폴더에 있는 것
 
@@ -20,60 +22,56 @@ Mac을 꺼도 데모가 계속 열린다.
 로컬 DB는 서버로 옮기지 않는다.
 AI 키와 구글 캘린더 설정은 서버에 넣지 않는다.
 
-## 1. Oracle Cloud 계정 만들기
+## 1. AWS 계정 준비
 
-1. https://signup.cloud.oracle.com 에 들어간다.
-2. 이메일, 이름, 국가(대한민국)를 넣는다.
-3. 홈 리전은 **South Korea Central (Seoul)** 을 고른다. 나중에 바꿀 수 없다.
-4. 본인 카드를 직접 넣는다. 본인 확인용이고 무료 범위에서는 청구되지 않는다.
-5. 가입이 끝나면 콘솔(https://cloud.oracle.com)에 로그인한다.
+1. https://aws.amazon.com/free 에서 무료 플랜으로 가입한다.
+2. 유료 플랜으로 올리지 않는다. 요금은 무료 크레딧에서 나간다.
+3. Billing → **Budgets** 에서 크레딧 사용 알림을 만든다.
 
 ## 2. SSH 키 만들기 (Mac)
 
 Mac 터미널에서 실행한다.
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/oracle_permit -C oracle-permit
+ssh-keygen -t ed25519 -f ~/.ssh/aws_permit -C aws-permit
 ```
 
 비밀번호(passphrase)는 비워도 된다.
 공개 키는 다음 단계에서 붙여 넣는다.
 
 ```bash
-cat ~/.ssh/oracle_permit.pub
+cat ~/.ssh/aws_permit.pub
 ```
 
-## 3. 서버(VM) 만들기
+## 3. 서버(EC2) 만들기
 
-1. 콘솔 왼쪽 위 메뉴 → **Compute** → **Instances** → **Create instance**.
-2. 이름: `permit-demo`.
-3. **Image**: Change image → **Ubuntu** → **Canonical Ubuntu 24.04** (22.04도 된다).
-4. **Shape**: Change shape → **Ampere** → **VM.Standard.A1.Flex**.
-5. OCPU **2**, 메모리 **12 GB** 로 둔다. 무료 한도는 합계 4 OCPU / 24 GB다.
-6. **Networking**: 기본값(새 VCN, 공인 IP 할당)을 그대로 둔다.
-7. **Add SSH keys**: Paste public keys → 2단계에서 출력한 한 줄을 붙여 넣는다.
-8. **Boot volume**: 기본값(약 50 GB)을 그대로 둔다.
-9. **Create** 를 누른다.
-10. 상태가 RUNNING이 되면 **Public IP address** 를 적어 둔다.
+1. 콘솔에서 **EC2** → **Key Pairs** → **Import key pair** 로 2단계의 공개 키를 등록한다.
+2. **Instances** → **Launch instances**. 이름: `permit-demo`.
+3. **AMI**: Ubuntu Server 24.04 LTS, 아키텍처는 **64-bit (Arm)**.
+4. **Instance type**: `t4g.small` (2 vCPU, 메모리 2 GB).
+5. **Key pair**: 1번에서 등록한 키를 고른다.
+6. **Network settings**: SSH(22번)는 **My IP** 만 허용한다. HTTP·HTTPS는 열지 않는다.
+7. **Storage**: 20 GB.
+8. **Launch instance** 를 누르고, Running이 되면 **Public IPv4 address** 를 적어 둔다.
 
-"Out of capacity" 오류가 나면 OCPU 1 / 메모리 6 GB로 줄이거나, 몇 시간 뒤 다시 만든다.
-방화벽 포트는 열지 않는다. 터널이 서버에서 바깥으로 연결하므로 22번(SSH) 말고는 필요 없다.
+터널이 서버에서 바깥으로 연결하므로 22번(SSH) 말고는 포트를 열지 않는다.
+집 IP가 바뀌어 SSH가 안 되면 보안 그룹의 22번 허용 주소를 새 IP로 바꾼다.
 
 ## 4. SSH 설정 (Mac)
 
 `~/.ssh/config` 끝에 아래를 붙인다. `공인IP` 자리에 3단계의 IP를 넣는다.
 
 ```
-Host oracle-permit
+Host aws-permit
     HostName 공인IP
     User ubuntu
-    IdentityFile ~/.ssh/oracle_permit
+    IdentityFile ~/.ssh/aws_permit
 ```
 
 접속되는지 확인한다. 처음 물어보면 `yes` 를 입력한다.
 
 ```bash
-ssh oracle-permit echo ok
+ssh aws-permit echo ok
 ```
 
 ## 5. 터널 인증 파일 옮기기 (Mac)
@@ -81,11 +79,11 @@ ssh oracle-permit echo ok
 지금 Mac에서 쓰는 터널을 그대로 서버로 옮긴다. 도메인 설정은 바꾸지 않는다.
 
 ```bash
-ssh oracle-permit 'mkdir -p ~/.cloudflared && chmod 700 ~/.cloudflared'
+ssh aws-permit 'mkdir -p ~/.cloudflared && chmod 700 ~/.cloudflared'
 ```
 
 ```bash
-scp "$(awk '/credentials-file/{print $2}' ~/.cloudflared/permit.yml)" oracle-permit:.cloudflared/tunnel.json
+scp "$(awk '/credentials-file/{print $2}' ~/.cloudflared/permit.yml)" aws-permit:.cloudflared/tunnel.json
 ```
 
 이 파일은 터널 비밀번호다.
@@ -96,7 +94,7 @@ scp "$(awk '/credentials-file/{print $2}' ~/.cloudflared/permit.yml)" oracle-per
 서버에 접속한다.
 
 ```bash
-ssh oracle-permit
+ssh aws-permit
 ```
 
 저장소를 받고 설치 스크립트를 실행한다.
@@ -202,5 +200,5 @@ sudo docker compose -f docker-compose.prod.yml exec -T db psql -U envpermit -d e
 
 - 서버 로그인은 데모 계정(조회 전용)만 쓴다. 다른 예시 계정의 비밀번호는 무작위라 아무도 모른다.
 - 매주 데이터를 새로 만들므로 서버에서 직접 넣은 데이터는 지워진다. 남기려면 `/etc/cron.d/envpermit` 의 두 번째 줄을 지운다.
-- Oracle은 오래 거의 쓰지 않는 무료 VM을 회수할 수 있다. 계정을 유료(Pay As You Go)로 올리면 회수 대상에서 빠지고, 무료 한도 안에서는 여전히 청구되지 않는다.
+- AWS 무료 크레딧이 끝나기 전에 서버를 어디서 계속 돌릴지 정한다.
 - 다시 Mac에서 돌리려면 서버의 이 폴더에서 `sudo docker compose -f docker-compose.prod.yml stop cloudflared` 를 하고 Mac 터널을 다시 켠다.

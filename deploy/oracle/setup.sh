@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of the public demo on a fresh Ubuntu VM (Oracle Always Free, arm64). Rerunning is safe:
+# One-time setup of the public demo on a fresh Ubuntu VM (AWS EC2 t4g.small, arm64). Rerunning is safe:
 # existing secrets in .env.prod are kept. Needs the tunnel credentials at ~/.cloudflared/tunnel.json first (README).
 set -euo pipefail
 REPO=https://github.com/Dawit-lee/Environmental-License-System.git

@@ -173,7 +173,7 @@ DB 포트를 바꿨다면 `DB_URL=jdbc:postgresql://localhost:5435/envpermit`도
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS 4, 간트: [SVAR React Gantt](https://svar.dev/react/gantt/) 2.8.2 (MIT) |
 | AI | Claude(anthropic-java SDK) / Gemini / OpenAI 중 서버당 하나 — PDF 입력 + JSON 스키마 구조화 출력. PDFBox(글자층 확인·원문 대조), Apache POI(XLSX) |
 | 외부 데이터 | [법제처 국가법령정보 Open API](https://open.law.go.kr/LSO/openApi/guideList.do) — 개정 목록, 조문, 신구조문 |
-| 인프라 | Docker Compose. 공개 데모는 클라우드 서버 1대 + Cloudflare Tunnel(`deploy/oracle`) |
+| 인프라 | Docker Compose. 공개 데모는 AWS EC2 1대 + Cloudflare Tunnel([배포 안내](deploy/oracle/README.md)) |
 | 테스트 | JUnit 5, Testcontainers(PostgreSQL), 녹화한 외부 API 응답 픽스처(JDK `HttpServer` 대역) |
 
 ---
@@ -224,7 +224,7 @@ CI는 PR마다 타입 검사(`tsc`), ESLint, Vitest, `vite build`를 돌립니�
 | 통합 QA (브라우저 전 구간, 타 회사 접근 점검) | ✅ (#48) |
 | 운영단계 선택 모듈 (기본 꺼짐) | ✅ (#32–#35, #37–#40, #42, #49) |
 | **분야별 설계 일정** 01 운영 모듈 선택화 · 02 분야·일정 항목·간트 · 03 기준일·오프셋, 기준 확정, 지연 현황 · 04 이벤트·출장 달력 · 05 협력사 읽기 전용 공유 · 06 Google 캘린더 단방향 동기화 · 07 문서 → 일정 제안(AI + 사람 검토) · 08 인허가 진행 현황 보고 1쪽 | ✅ (#49, #50, #53–#59) · ⏳ 실제 Google 연결 확인, 별도 세트로 AI 일정 추출 측정 |
-| CI (GitHub Actions), 배포 | ✅ PR마다 백엔드 테스트·프론트 검사, 공개 데모 서버(`deploy/oracle`) |
+| CI (GitHub Actions), 배포 | ✅ PR마다 백엔드 테스트·프론트 검사, 공개 데모 서버([AWS EC2](deploy/oracle/README.md)) |
 
 ---
 
